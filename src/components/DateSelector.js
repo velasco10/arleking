@@ -5,13 +5,13 @@ import { useTheme } from '../contexts/ThemeContext';
 
 export default function DateSelector({ selectedDate, onDateChange, scorePercentage }) {
   const { theme } = useTheme();
-  
+
   return (
     <View style={[styles.dateSelector, { backgroundColor: theme.cardBg, borderBottomColor: theme.border }]}>
       <TouchableOpacity onPress={() => onDateChange(-1)} style={styles.dateButton}>
         <Text style={[styles.dateButtonText, { color: theme.primary }]}>←</Text>
       </TouchableOpacity>
-      
+
       <View style={styles.dateDisplay}>
         <Text style={[styles.dateText, { color: theme.text }]}>{formatDate(selectedDate)}</Text>
         {scorePercentage > 0 && (
@@ -20,7 +20,7 @@ export default function DateSelector({ selectedDate, onDateChange, scorePercenta
           </View>
         )}
       </View>
-      
+
       <TouchableOpacity onPress={() => onDateChange(1)} style={styles.dateButton}>
         <Text style={[styles.dateButtonText, { color: theme.primary }]}>→</Text>
       </TouchableOpacity>

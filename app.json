@@ -4,33 +4,33 @@
     "slug": "arleking",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/arlekingLogoSinFondo.png",
     "userInterfaceStyle": "dark",
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/arlekingBanner.png",
       "resizeMode": "contain",
-      "backgroundColor": "theme.background"
+      "backgroundColor": "#0f172a"
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.arleking.app"
+      "bundleIdentifier": "com.velascode.arleking"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "theme.background"
+        "foregroundImage": "./assets/arlekingLogo.png",
+        "backgroundColor": "#0f172a"
       },
-      "package": "com.arleking.app"
+      "package": "com.velascode.arleking"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/arlekingLogo.png"
     },
     "extra": {
       "eas": {
-        "projectId": "ea404ed5-028d-4ff3-b45c-47584fe596a0"
+        "projectId": "a7719455-a959-4e48-9eca-be964faac65d"
       }
     }
   }

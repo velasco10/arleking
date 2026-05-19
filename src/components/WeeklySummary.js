@@ -3,22 +3,22 @@ import { StyleSheet, Text, View } from 'react-native';
 import { GOAL_TYPES } from '../constants/goalTypes';
 import { useTheme } from '../contexts/ThemeContext';
 
-export default function WeeklySummary({ goals }) {
+export default function WeeklySummary({ goals, selectedDate }) {
   const { theme } = useTheme();
-  
+
   const getLast7DaysPoints = () => {
-    const today = new Date();
+    const selected = new Date(selectedDate + 'T00:00:00');
     const days = [];
-    
+
     for (let i = 6; i >= 0; i--) {
-      const date = new Date(today);
+      const date = new Date(selected);
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
-      
+
       let dayPoints = 0;
       goals.forEach((goal) => {
         const value = goal.completions[dateStr];
-        
+
         if (goal.type === GOAL_TYPES.BOOLEAN) {
           const completed = goal.isNegative ? !value : value;
           if (completed) dayPoints += goal.points;
@@ -26,14 +26,25 @@ export default function WeeklySummary({ goals }) {
           dayPoints += goal.points;
         }
       });
-      
+
       const dayName = date.toLocaleDateString('es-ES', { weekday: 'short' }).substring(0, 1).toUpperCase();
-      const isToday = i === 0;
-      
-      days.push({ dayName, points: dayPoints, isToday });
+      const isSelected = selectedDate === dateStr;
+
+      days.push({ dayName, points: dayPoints, isSelected, dateStr });
     }
-    
+
     return days;
+  };
+
+  const getWeekRangeText = () => {
+    const selected = new Date(selectedDate + 'T00:00:00');
+    const startDate = new Date(selected);
+    startDate.setDate(startDate.getDate() - 6);
+
+    const start = startDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const end = selected.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+
+    return `${start} - ${end}`;
   };
 
   const weekData = getLast7DaysPoints();
@@ -41,22 +52,27 @@ export default function WeeklySummary({ goals }) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.cardBg, borderColor: theme.border }]}>
-      <Text style={[styles.title, { color: theme.text }]}>Últimos 7 días</Text>
+      <Text style={[styles.title, { color: theme.text }]}>{getWeekRangeText()}</Text>
       <View style={styles.chart}>
         {weekData.map((day, index) => {
           const heightPercent = (day.points / maxPoints) * 100;
-          
+
           return (
             <View key={index} style={styles.bar}>
-              <View style={[styles.barContainer, { backgroundColor: theme.background }]}>
-                <View style={[styles.barFill, { 
+              <View style={[
+                styles.barContainer,
+                { backgroundColor: theme.background },
+                day.isSelected && { borderWidth: 2, borderColor: theme.primary }
+              ]}>
+                <View style={[styles.barFill, {
                   height: `${heightPercent}%`,
-                  backgroundColor: day.isToday ? theme.primary : theme.success
+                  backgroundColor: day.isSelected ? theme.primary : theme.success
                 }]} />
               </View>
               <Text style={[
-                styles.dayLabel, 
-                { color: day.isToday ? theme.primary : theme.textSecondary }
+                styles.dayLabel,
+                { color: day.isSelected ? theme.primary : theme.textSecondary },
+                day.isSelected && { fontWeight: 'bold' }
               ]}>
                 {day.dayName}
               </Text>
