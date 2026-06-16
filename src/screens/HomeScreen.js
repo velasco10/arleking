@@ -24,6 +24,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import TemplateSelector from '../components/TemplateSelector';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AchievementsModal from '../components/AchievementsModal';
+import { scheduleGoalReminder, cancelNotification, syncGoalReminders, loadNotificationSettings } from '../utils/notifications';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -53,6 +54,7 @@ export default function HomeScreen() {
   useEffect(() => {
     loadGoals();
     loadAchievements();
+    syncReminders();
   }, []);
 
   useEffect(() => {
@@ -60,6 +62,18 @@ export default function HomeScreen() {
       saveGoals();
     }
   }, [goals]);
+
+  const syncReminders = async () => {
+    try {
+      const settings = await loadNotificationSettings();
+      const storedGoals = await loadGoalsFromStorage();
+      if (storedGoals && settings.enabled) {
+        await syncGoalReminders(storedGoals, settings);
+      }
+    } catch (error) {
+      console.error('Error syncing reminders:', error);
+    }
+  };
 
   const loadGoals = async () => {
     const storedGoals = await loadGoalsFromStorage();
@@ -133,7 +147,7 @@ export default function HomeScreen() {
     return sorted;
   };
 
-  const addGoal = () => {
+  const addGoal = async () => {
     if (goalTitle.trim() === '') {
       Alert.alert('Error', 'El título del objetivo no puede estar vacío');
       return;
@@ -164,6 +178,18 @@ export default function HomeScreen() {
     };
 
     setGoals([...goals, newGoal]);
+
+    if (goalReminderHour !== null) {
+      try {
+        const settings = await loadNotificationSettings();
+        if (settings.enabled) {
+          await scheduleGoalReminder(newGoal.id, newGoal.title, goalReminderHour, goalReminderMinute);
+        }
+      } catch (error) {
+        console.error('Error scheduling reminder:', error);
+      }
+    }
+
     resetForm();
     setModalVisible(false);
   };
@@ -183,31 +209,41 @@ export default function HomeScreen() {
     setEditModalVisible(true);
   };
 
-  const saveEditGoal = () => {
+  const saveEditGoal = async () => {
     if (goalTitle.trim() === '') {
       Alert.alert('Error', 'El título del objetivo no puede estar vacío');
       return;
     }
 
-    setGoals(
-      goals.map((goal) =>
-        goal.id === selectedGoal.id
-          ? {
-            ...goal,
-            title: goalTitle,
-            type: goalType,
-            target: goalType === GOAL_TYPES.BOOLEAN ? null : parseFloat(goalTarget),
-            unit: goalUnit,
-            points: parseInt(goalPoints) || 10,
-            isNegative: goalIsNegative,
-            isHabit: goalIsHabit,
-            habitGoalDays: parseInt(goalHabitGoalDays) || 21,
-            habitStartDate: goalIsHabit && !goal.habitStartDate ? new Date().toISOString().split('T')[0] : goal.habitStartDate,
-            reminderTime: goalReminderHour !== null ? { hour: goalReminderHour, minute: goalReminderMinute } : null,
-          }
-          : goal
-      )
+    const updatedGoals = goals.map((goal) =>
+      goal.id === selectedGoal.id
+        ? {
+          ...goal,
+          title: goalTitle,
+          type: goalType,
+          target: goalType === GOAL_TYPES.BOOLEAN ? null : parseFloat(goalTarget),
+          unit: goalUnit,
+          points: parseInt(goalPoints) || 10,
+          isNegative: goalIsNegative,
+          isHabit: goalIsHabit,
+          habitGoalDays: parseInt(goalHabitGoalDays) || 21,
+          habitStartDate: goalIsHabit && !goal.habitStartDate ? new Date().toISOString().split('T')[0] : goal.habitStartDate,
+          reminderTime: goalReminderHour !== null ? { hour: goalReminderHour, minute: goalReminderMinute } : null,
+        }
+        : goal
     );
+
+    setGoals(updatedGoals);
+
+    const updatedGoal = updatedGoals.find(g => g.id === selectedGoal.id);
+    try {
+      const settings = await loadNotificationSettings();
+      if (settings.enabled && goalReminderHour !== null) {
+        await scheduleGoalReminder(updatedGoal.id, updatedGoal.title, goalReminderHour, goalReminderMinute);
+      }
+    } catch (error) {
+      console.error('Error updating reminder:', error);
+    }
 
     resetForm();
     setEditModalVisible(false);
@@ -301,25 +337,34 @@ export default function HomeScreen() {
 
   const deleteGoal = (goalId) => {
     Alert.alert(
-      'Eliminar objetivo',
-      '¿Estás seguro de que quieres eliminar este objetivo?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            setGoals(goals.filter((goal) => goal.id !== goalId));
-            if (editModalVisible && selectedGoal?.id === goalId) {
-              setEditModalVisible(false);
-              setSelectedGoal(null);
-              resetForm();
-            }
-          },
-        },
-      ]
+        'Eliminar objetivo',
+        '¿Estás seguro de que quieres eliminar este objetivo?',
+        [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+                text: 'Eliminar',
+                style: 'destructive',
+                onPress: async () => {
+                    const goalToDelete = goals.find(g => g.id === goalId);
+                    if (goalToDelete && goalToDelete.reminderTime) {
+                        try {
+                            await syncGoalReminders(goals.filter(g => g.id !== goalId), await loadNotificationSettings());
+                        } catch (error) {
+                            console.error('Error canceling reminder:', error);
+                        }
+                    }
+                    
+                    setGoals(goals.filter((goal) => goal.id !== goalId));
+                    if (editModalVisible && selectedGoal?.id === goalId) {
+                        setEditModalVisible(false);
+                        setSelectedGoal(null);
+                        resetForm();
+                    }
+                },
+            },
+        ]
     );
-  };
+};
 
   const getGoalCompletion = (goal) => {
     const value = goal.completions[selectedDate];

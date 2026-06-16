@@ -4,6 +4,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import { useEffect } from 'react';
+import { setupNotificationListener } from './src/utils/notifications';
 
 import HomeScreen from './src/screens/HomeScreen';
 import StatsScreen from './src/screens/StatsScreen';
@@ -68,6 +70,14 @@ function AppNavigator() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const unsubscribe = setupNotificationListener((notification) => {
+      console.log('Notificación recibida:', notification);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   return (
     <ThemeProvider>
       <StatusBar style="light" />
